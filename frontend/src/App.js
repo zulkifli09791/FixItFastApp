@@ -1,8 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import "./index.css";
-import {
-  Button
-} from "./components/ui/button.jsx";
+import { Button } from "./components/ui/button.jsx";
 import { Input } from "./components/ui/input.jsx";
 import { Card, CardContent, CardHeader, CardTitle } from "./components/ui/card.jsx";
 import { Badge } from "./components/ui/badge.jsx";
@@ -10,14 +8,35 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "./components/ui/tabs.j
 import { Avatar, AvatarFallback, AvatarImage } from "./components/ui/avatar.jsx";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "./components/ui/dropdown-menu.jsx";
 import { Slider } from "./components/ui/slider.jsx";
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "./components/ui/sheet.jsx";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "./components/ui/sheet.jsx";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "./components/ui/tooltip.jsx";
 import { Toaster } from "./components/ui/toaster.jsx";
 import { useToast } from "./hooks/use-toast.js";
-import { Mock } from "./mock";
-import {
-  Bell, Search, MapPin, Star, Filter, Phone, SendHorizontal, MessageCircle, CreditCard, ShieldCheck, Banknote
-} from "lucide-react";
+import { JobsAPI, NotifsAPI, MsgAPI } from "./lib/api";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./components/ui/select.jsx";
+import { Bell, Search, MapPin, Star, Filter, Phone, SendHorizontal, MessageCircle, CreditCard, ShieldCheck, Banknote } from "lucide-react";
+
+const currency = n => new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(n || 0);
+const getUserId = () => {
+  const KEY = "ff_user_id";
+  let id = localStorage.getItem(KEY);
+  if (!id) {
+    id = `U-${Math.random().toString(36).slice(2, 8)}${Date.now().toString().slice(-3)}`;
+    localStorage.setItem(KEY, id);
+  }
+  return id;
+};
+
+const CATEGORIES = [
+  "Elektrikal",
+  "Plumbing",
+  "Tukang Bangunan",
+  "AC & Refrigerasi",
+  "Kebersihan",
+  "IT & Networking",
+  "Pindahan",
+  "Lainnya"
+];
 
 function Header({ notifCount, onSearch, openNotifs }) {
   return (
@@ -86,10 +105,23 @@ function PostJob({ onPosted }) {
           <CardContent className="space-y-3">
             <Input value={form.title} onChange={e => handle("title", e.target.value)} placeholder="Judul kebutuhan (contoh: Perbaikan AC)" />
             <div className="grid grid-cols-2 gap-3">
-              <Input list="catlist" value={form.category} onChange={e => handle("category", e.target.value)} placeholder="Kategori" />
-              <datalist id="catlist">{Mock.categories.map(c => <option key={c} value={c} />)}</datalist>
+              <Select value={form.category} onValueChange={v => handle("category", v)}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Kategori" />
+                </SelectTrigger>
+                <SelectContent>
+                  {CATEGORIES.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+                </SelectContent>
+              </Select>
               <Input type="number" value={form.budget} onChange={e => handle("budget", e.target.value)} placeholder="Budget (IDR)" />
-              <Input value={form.urgency} onChange={e => handle("urgency", e.target.value)} placeholder="Urgensi (Rendah/Sedang/Tinggi)" />
+              <Select value={form.urgency} onValueChange={v => handle("urgency", v)}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Urgensi" />
+                </SelectTrigger>
+                <SelectContent>
+                  {['Rendah','Sedang','Tinggi'].map(u => <SelectItem key={u} value={u}>{u}</SelectItem>)}
+                </SelectContent>
+              </Select>
             </div>
             <Input value={form.location} onChange={e => handle("location", e.target.value)} placeholder="Lokasi (contoh: Kemang, Jakarta)" />
             <div className="flex gap-3">
@@ -106,7 +138,7 @@ function PostJob({ onPosted }) {
               </TooltipProvider>
             </div>
             <Button onClick={() => onPosted(form)} className="bg-teal-600 hover:bg-teal-700">Publikasikan</Button>
-            <p className="text-sm text-muted-foreground">Catatan: peta &amp; pengiriman backend akan diintegrasikan kemudian (mock).</p>
+            <p className="text-sm text-muted-foreground">Catatan: peta &amp; pengiriman backend akan diintegrasikan kemudian.</p>
           </CardContent>
         </Card>
         <Card className="min-h-64">
@@ -139,7 +171,7 @@ function StarRating({ value }) {
       {Array.from({ length: 5 }).map((_, i) => (
         <Star key={i} className={`h-4 w-4 ${i < full ? "text-yellow-400 fill-yellow-400" : half && i === full ? "text-yellow-300/70" : "text-slate-300"}`} />
       ))}
-      <span className="text-xs text-muted-foreground ml-1">{value.toFixed(1)}</span>
+      <span className="text-xs text-muted-foreground ml-1">{Number(value).toFixed(1)}</span>
     </div>
   );
 }
@@ -149,7 +181,7 @@ function JobCard({ job, onSave, onChat }) {
     <Card className="hover:shadow-md transition-shadow">
       <CardContent className="p-4 flex gap-4">
         <Avatar className="h-12 w-12">
-          <AvatarImage src={job.provider.avatar} />
+          <AvatarImage src={job?.provider?.avatar} />
           <AvatarFallback>FF</AvatarFallback>
         </Avatar>
         <div className="flex-1 min-w-0">
@@ -159,12 +191,12 @@ function JobCard({ job, onSave, onChat }) {
             <Badge className={`${job.urgency === "Tinggi" ? "bg-red-500" : job.urgency === "Sedang" ? "bg-amber-500" : "bg-emerald-500"} text-white`}>{job.urgency}</Badge>
           </div>
           <div className="mt-1 text-sm text-muted-foreground flex flex-wrap gap-x-4 gap-y-1">
-            <span>{Mock.currency(job.budget)}</span>
-            <span className="flex items-center gap-1"><MapPin className="h-4 w-4" /> {job.distanceKm} km</span>
+            <span>{currency(job.budget)}</span>
+            <span className="flex items-center gap-1"><MapPin className="h-4 w-4" /> {job.distance_km} km</span>
             <StarRating value={job.rating} />
           </div>
           <div className="mt-3 flex items-center gap-2">
-            <a target="_blank" rel="noreferrer" href={`https://wa.me/${(job.provider.phone || "").replace(/[^\d]/g, "")}?text=${encodeURIComponent("Halo, saya tertarik dengan pekerjaan: " + job.title)}`}>
+            <a target="_blank" rel="noreferrer" href={`https://wa.me/${(job?.provider?.phone || "").replace(/[^\d]/g, "")}?text=${encodeURIComponent("Halo, saya tertarik dengan pekerjaan: " + job.title)}`}>
               <Button size="sm" className="bg-teal-600 hover:bg-teal-700 gap-2"><SendHorizontal className="h-4 w-4" /> WhatsApp</Button>
             </a>
             <Button size="sm" variant="secondary" onClick={() => onChat(job)} className="gap-2"><MessageCircle className="h-4 w-4" /> Chat</Button>
@@ -176,22 +208,14 @@ function JobCard({ job, onSave, onChat }) {
   );
 }
 
-function Listings({ jobs, onSave, filters, setFilters, onChat }) {
-  const filtered = useMemo(() => {
-    return jobs.filter(j => (
-      j.distanceKm <= filters.distance &&
-      j.rating >= filters.minRating &&
-      (!filters.urgency || j.urgency === filters.urgency) &&
-      (!filters.category || j.category.toLowerCase().includes(filters.category.toLowerCase())) &&
-      (!filters.q || j.title.toLowerCase().includes(filters.q.toLowerCase()))
-    ));
-  }, [jobs, filters]);
+function Listings({ jobs, onSave, filters, setFilters, onChat, onSearchChange }) {
+  const filteredCount = useMemo(() => jobs.length, [jobs]);
 
   return (
     <section id="listings" className="max-w-6xl mx-auto px-4 py-12">
       <div className="flex items-center justify-between mb-4">
         <h3 className="text-xl font-bold flex items-center gap-2"><Filter className="h-5 w-5" /> Job Listings</h3>
-        <div className="text-sm text-muted-foreground">{filtered.length} hasil</div>
+        <div className="text-sm text-muted-foreground">{filteredCount} hasil</div>
       </div>
       <div className="grid gap-3 md:grid-cols-12 mb-6">
         <div className="md:col-span-3">
@@ -205,19 +229,34 @@ function Listings({ jobs, onSave, filters, setFilters, onChat }) {
         </div>
         <div className="md:col-span-3">
           <label className="text-xs text-muted-foreground">Urgensi</label>
-          <Input placeholder="(opsional) Rendah/Sedang/Tinggi" value={filters.urgency} onChange={e => setFilters(prev => ({ ...prev, urgency: e.target.value }))} />
+          <Select value={filters.urgency} onValueChange={v => setFilters(prev => ({ ...prev, urgency: v }))}>
+            <SelectTrigger>
+              <SelectValue placeholder="(opsional) Pilih urgensi" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="">Semua</SelectItem>
+              {['Rendah','Sedang','Tinggi'].map(u => <SelectItem key={u} value={u}>{u}</SelectItem>)}
+            </SelectContent>
+          </Select>
         </div>
         <div className="md:col-span-3">
           <label className="text-xs text-muted-foreground">Kategori</label>
-          <Input list="catlist2" placeholder="(opsional) Pilih kategori" value={filters.category} onChange={e => setFilters(prev => ({ ...prev, category: e.target.value }))} />
-          <datalist id="catlist2">{Mock.categories.map(c => <option key={c} value={c} />)}</datalist>
+          <Select value={filters.category} onValueChange={v => setFilters(prev => ({ ...prev, category: v }))}>
+            <SelectTrigger>
+              <SelectValue placeholder="(opsional) Pilih kategori" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="">Semua</SelectItem>
+              {CATEGORIES.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+            </SelectContent>
+          </Select>
         </div>
         <div className="md:col-span-12">
-          <Input placeholder="Cari judul" value={filters.q} onChange={e => setFilters(prev => ({ ...prev, q: e.target.value }))} />
+          <Input placeholder="Cari judul" value={filters.q} onChange={e => onSearchChange(e.target.value)} />
         </div>
       </div>
       <div className="grid gap-3 md:grid-cols-2">
-        {filtered.map(j => (
+        {jobs.map(j => (
           <JobCard key={j.id} job={j} onSave={onSave} onChat={onChat} />
         ))}
       </div>
@@ -248,7 +287,7 @@ function Dashboards({ jobs, savedIds, appliedIds }) {
                   <Badge className="bg-emerald-500 text-white">Aktif</Badge>
                   <div className="flex-1 min-w-0">
                     <div className="font-medium truncate">{j.title}</div>
-                    <div className="text-xs text-muted-foreground">{j.category} • {Mock.currency(j.budget)}</div>
+                    <div className="text-xs text-muted-foreground">{j.category} • {currency(j.budget)}</div>
                   </div>
                   <StarRating value={j.rating} />
                 </div>
@@ -293,7 +332,7 @@ function Dashboards({ jobs, savedIds, appliedIds }) {
           <Card>
             <CardHeader><CardTitle>Pendapatan</CardTitle></CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{Mock.currency(earnings)}</div>
+              <div className="text-2xl font-bold">{currency(earnings)}</div>
               <p className="text-xs text-muted-foreground mt-1">Estimasi dari pekerjaan selesai bulan ini.</p>
             </CardContent>
           </Card>
@@ -349,51 +388,113 @@ export default function App() {
   const { toast } = useToast();
   const [jobs, setJobs] = useState([]);
   const [filters, setFilters] = useState({ distance: 15, minRating: 3.5, urgency: "", category: "", q: "" });
-  const [saved, setSaved] = useState([]);
-  const [applied, setApplied] = useState([]);
+  const [saved, setSaved] = useState(() => JSON.parse(localStorage.getItem("ff_saved_jobs") || "[]"));
+  const [applied, setApplied] = useState(() => JSON.parse(localStorage.getItem("ff_applied_jobs") || "[]"));
   const [notifs, setNotifs] = useState([]);
-  const [search, setSearch] = useState("");
   const [chatJob, setChatJob] = useState(null);
+  const [messages, setMessages] = useState([]);
 
+  // Load initial data
   useEffect(() => {
-    setJobs(Mock.getJobs());
-    setSaved(Mock.getSaved());
-    setApplied(Mock.getApplied());
-    setNotifs(Mock.getNotifs());
+    (async () => {
+      try {
+        const [jobsData, notifsData] = await Promise.all([
+          JobsAPI.list({ limit: 50 }),
+          NotifsAPI.list()
+        ]);
+        setJobs(jobsData);
+        setNotifs(notifsData);
+      } catch (e) {
+        console.error(e);
+        toast({ title: "Gagal memuat data", description: "Periksa koneksi atau coba lagi." });
+      }
+    })();
   }, []);
 
+  // Refetch jobs on filter changes (server-side filtering)
   useEffect(() => {
-    if (search) setFilters(prev => ({ ...prev, q: search }));
-  }, [search]);
+    (async () => {
+      try {
+        const params = {
+          q: filters.q || undefined,
+          category: filters.category || undefined,
+          urgency: filters.urgency || undefined,
+          min_rating: filters.minRating,
+          max_distance: filters.distance,
+          limit: 50
+        };
+        const jobsData = await JobsAPI.list(params);
+        setJobs(jobsData);
+      } catch (e) {
+        console.error(e);
+      }
+    })();
+  }, [filters.q, filters.category, filters.urgency, filters.minRating, filters.distance]);
 
-  const onPosted = (form) => {
+  const onPosted = async (form) => {
     if (!form.title || !form.category) {
       toast({ title: "Form belum lengkap", description: "Isi minimal judul dan kategori." });
       return;
     }
-    const created = Mock.addJob(form);
-    setJobs(Mock.getJobs());
-    setNotifs(Mock.getNotifs());
-    toast({ title: "Berhasil", description: `Job “${created.title}” diposting.` });
-    const el = document.getElementById("listings");
-    if (el) el.scrollIntoView({ behavior: "smooth" });
+    try {
+      await JobsAPI.create({ ...form, budget: Number(form.budget || 0) });
+      const [jobsData, notifsData] = await Promise.all([
+        JobsAPI.list({ limit: 50 }),
+        NotifsAPI.list()
+      ]);
+      setJobs(jobsData);
+      setNotifs(notifsData);
+      toast({ title: "Berhasil", description: `Job “${form.title}” diposting.` });
+      const el = document.getElementById("listings");
+      if (el) el.scrollIntoView({ behavior: "smooth" });
+    } catch (e) {
+      console.error(e);
+      toast({ title: "Gagal memposting", description: "Silakan coba lagi." });
+    }
   };
 
-  const onSave = (jobId) => {
-    const arr = Mock.toggleSave(jobId);
-    setSaved(arr);
+  const onSave = async (jobId) => {
+    try {
+      const res = await JobsAPI.toggleSave(jobId, getUserId());
+      // maintain a local saved cache to render dashboard
+      const set = new Set(saved);
+      if (res.saved) set.add(jobId); else set.delete(jobId);
+      const arr = Array.from(set);
+      setSaved(arr);
+      localStorage.setItem("ff_saved_jobs", JSON.stringify(arr));
+    } catch (e) {
+      console.error(e);
+      toast({ title: "Gagal menyimpan", description: "Silakan coba lagi." });
+    }
   };
 
-  const onChat = (job) => setChatJob(job);
-
-  const scrollToPost = () => {
-    const el = document.getElementById("post");
-    if (el) el.scrollIntoView({ behavior: "smooth" });
+  const onChat = async (job) => {
+    setChatJob(job);
+    try {
+      const list = await MsgAPI.list(job.id);
+      setMessages(list);
+    } catch (e) {
+      console.error(e);
+    }
   };
+
+  const sendChat = async (text) => {
+    if (!chatJob || !text) return;
+    const val = text.trim();
+    if (!val) return;
+    try {
+      const m = await MsgAPI.send(chatJob.id, { from_user: "you", text: val });
+      setMessages(prev => [...prev, m]);
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  const onSearchChange = (val) => setFilters(prev => ({ ...prev, q: val }));
 
   return (
     <div className="min-h-screen bg-background text-foreground">
-      <Header notifCount={notifs.length} onSearch={setSearch} openNotifs={
+      <Header notifCount={notifs.length} onSearch={onSearchChange} openNotifs={
         <div className="max-h-80 overflow-auto">
           {notifs.length === 0 ? (
             <div className="px-3 py-6 text-sm text-muted-foreground">Tidak ada notifikasi</div>
@@ -406,9 +507,12 @@ export default function App() {
         </div>
       } />
 
-      <Hero scrollToPost={scrollToPost} />
+      <Hero scrollToPost={() => {
+        const el = document.getElementById("post");
+        if (el) el.scrollIntoView({ behavior: "smooth" });
+      }} />
       <PostJob onPosted={onPosted} />
-      <Listings jobs={jobs} onSave={onSave} filters={filters} setFilters={setFilters} onChat={onChat} />
+      <Listings jobs={jobs} onSave={onSave} filters={filters} setFilters={setFilters} onChat={onChat} onSearchChange={onSearchChange} />
       <Dashboards jobs={jobs} savedIds={saved} appliedIds={applied} />
       <PaymentSection />
       <MobileShowcase />
@@ -424,7 +528,7 @@ export default function App() {
         </div>
       </footer>
 
-      {/* Chat Drawer (Mock) */}
+      {/* Chat Drawer (Backend) */}
       <Sheet open={!!chatJob} onOpenChange={(o) => !o && setChatJob(null)}>
         <SheetContent side="right" className="w-[420px] sm:w-[480px]">
           <SheetHeader>
@@ -432,31 +536,26 @@ export default function App() {
           </SheetHeader>
           <div className="mt-4 flex flex-col h-[80vh]">
             <div className="flex-1 overflow-auto space-y-2 pr-2">
-              {chatJob && Mock.getMessages(chatJob.id).map(m => (
-                <div key={m.id} className={`max-w-[75%] px-3 py-2 rounded-lg text-sm ${m.from === "you" ? "ml-auto bg-teal-600 text-white" : "bg-slate-100"}`}>
+              {messages.map(m => (
+                <div key={m.id} className={`max-w-[75%] px-3 py-2 rounded-lg text-sm ${m.from_user === "you" ? "ml-auto bg-teal-600 text-white" : "bg-slate-100"}`}>
                   {m.text}
                 </div>
               ))}
             </div>
             <div className="mt-3 flex gap-2">
               <Input id="chat-input" placeholder="Tulis pesan..." onKeyDown={(e) => {
-                if (e.key === "Enter" && chatJob) {
-                  const val = e.currentTarget.value.trim();
-                  if (!val) return;
-                  Mock.sendMessage(chatJob.id, val);
+                if (e.key === "Enter") {
+                  const val = e.currentTarget.value;
+                  sendChat(val);
                   e.currentTarget.value = "";
-                  // force rerender
-                  setChatJob({ ...chatJob });
                 }
               }} />
               <Button onClick={() => {
                 const el = document.getElementById("chat-input");
-                if (el && chatJob) {
-                  const val = el.value.trim();
-                  if (!val) return;
-                  Mock.sendMessage(chatJob.id, val);
+                if (el) {
+                  const val = el.value;
+                  sendChat(val);
                   el.value = "";
-                  setChatJob({ ...chatJob });
                 }
               }}>
                 Kirim
