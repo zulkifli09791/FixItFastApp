@@ -241,12 +241,12 @@ function Listings({ jobs, onSave, filters, setFilters, onChat, onSearchChange })
         </div>
         <div className="md:col-span-3">
           <label className="text-xs text-muted-foreground">Kategori</label>
-          <Select value={filters.category} onValueChange={v => setFilters(prev => ({ ...prev, category: v }))}>
+          <Select value={(filters.category && filters.category !== '') ? filters.category : 'all'} onValueChange={v => setFilters(prev => ({ ...prev, category: v === 'all' ? '' : v }))}>
             <SelectTrigger>
               <SelectValue placeholder="(opsional) Pilih kategori" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="">Semua</SelectItem>
+              <SelectItem value="all">Semua</SelectItem>
               {CATEGORIES.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
             </SelectContent>
           </Select>
