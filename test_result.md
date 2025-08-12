@@ -123,15 +123,18 @@
 ## frontend:
   - task: "Integrate frontend with backend APIs (jobs, notifications, messages, save/apply)"
     implemented: true
-    working: true
+    working: false
     file: "/app/frontend/src/App.js"
-    stuck_count: 0
+    stuck_count: 1
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
       - working: true
         agent: "main"
         comment: "Migrated from mocks to API: listings, post job, notifs, save toggle, chat messages. Fixed Radix Select value error. Ready for UI automation tests."
+      - working: false
+        agent: "testing"
+        comment: "✅ MAJOR FUNCTIONALITY WORKING: Page loads correctly with FixitFast branding, Post a Job form works end-to-end (successfully posted 'Ganti Kran Bocor' job), job filtering works (rating 4.0, search 'AC' shows 1 result), save toggle works, notifications dropdown shows 'Job diposting' after posting. ❌ CRITICAL ISSUE: Chat functionality broken - clicking Chat button does not open the chat sheet/modal. The Sheet component from Radix UI is not responding to the onChat handler. All other core features working perfectly."
 
 ## metadata:
   created_by: "main_agent"
