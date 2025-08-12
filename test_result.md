@@ -144,9 +144,9 @@
 
 ## test_plan:
   current_focus:
-    - "Backend: health, job list, create, filter, apply, save toggle, notifications, messages"
+    - "Frontend: Chat functionality fix - Sheet component not opening"
   stuck_tasks:
-    - "None"
+    - "Chat functionality - Sheet modal not opening when Chat button clicked"
   test_all: false
   test_priority: "high_first"
 
