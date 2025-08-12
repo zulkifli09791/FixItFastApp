@@ -101,3 +101,49 @@
 #====================================================================================================
 # Testing Data - Main Agent and testing sub agent both should log testing data below this section
 #====================================================================================================
+
+## user_problem_statement: "Build FixitFast full-stack MVP"
+
+## backend:
+  - task: "Implement Jobs, Notifications, Messages, Save/Apply endpoints"
+    implemented: true
+    working: true
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: true
+        agent: "main"
+        comment: "Implemented FastAPI routes with Mongo via motor; seeded demo data at startup; all routes prefixed /api."
+
+## frontend:
+  - task: "Teaser UI with mocks (localStorage)"
+    implemented: true
+    working: true
+    file: "/app/frontend/src/App.js"
+    stuck_count: 0
+    priority: "medium"
+    needs_retesting: false
+    status_history:
+      - working: true
+        agent: "main"
+        comment: "Landing built with shadcn components; interactions mocked in mock.js."
+
+## metadata:
+  created_by: "main_agent"
+  version: "1.0"
+  test_sequence: 0
+  run_ui: false
+
+## test_plan:
+  current_focus:
+    - "Backend: health, job list, create, filter, apply, save toggle, notifications, messages"
+  stuck_tasks:
+    - "None"
+  test_all: false
+  test_priority: "high_first"
+
+## agent_communication:
+  - agent: "main"
+    message: "Please run backend tests for all endpoints defined. Use base url from ingress (/api). No auth required."
