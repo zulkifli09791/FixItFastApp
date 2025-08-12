@@ -121,17 +121,17 @@
         comment: "✅ ALL BACKEND TESTS PASSED (11/11): Health check, job CRUD operations, filtering, applications, save toggle, notifications, and messaging all working correctly. Created comprehensive backend_test.py with realistic data. All endpoints responding properly at https://workconnect-ui.preview.emergentagent.com/api"
 
 ## frontend:
-  - task: "Teaser UI with mocks (localStorage)"
+  - task: "Integrate frontend with backend APIs (jobs, notifications, messages, save/apply)"
     implemented: true
     working: true
     file: "/app/frontend/src/App.js"
     stuck_count: 0
-    priority: "medium"
-    needs_retesting: false
+    priority: "high"
+    needs_retesting: true
     status_history:
       - working: true
         agent: "main"
-        comment: "Landing built with shadcn components; interactions mocked in mock.js."
+        comment: "Migrated from mocks to API: listings, post job, notifs, save toggle, chat messages. Fixed Radix Select value error. Ready for UI automation tests."
 
 ## metadata:
   created_by: "main_agent"
