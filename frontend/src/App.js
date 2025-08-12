@@ -229,12 +229,12 @@ function Listings({ jobs, onSave, filters, setFilters, onChat, onSearchChange })
         </div>
         <div className="md:col-span-3">
           <label className="text-xs text-muted-foreground">Urgensi</label>
-          <Select value={filters.urgency} onValueChange={v => setFilters(prev => ({ ...prev, urgency: v }))}>
+          <Select value={(filters.urgency && filters.urgency !== '') ? filters.urgency : 'all'} onValueChange={v => setFilters(prev => ({ ...prev, urgency: v === 'all' ? '' : v }))}>
             <SelectTrigger>
               <SelectValue placeholder="(opsional) Pilih urgensi" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="">Semua</SelectItem>
+              <SelectItem value="all">Semua</SelectItem>
               {['Rendah','Sedang','Tinggi'].map(u => <SelectItem key={u} value={u}>{u}</SelectItem>)}
             </SelectContent>
           </Select>
